@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import android.widget.Switch
 import android.widget.TextView
 import se.dirac.acs.api.Device
@@ -17,7 +18,7 @@ import se.dirac.acs.api.IAudioControlServiceCallback
 import se.dirac.acs.api.Output
 import se.dirac.acs.api.OutputSettings
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
 	// UI handles
 	private lateinit var elements: UiElements
 

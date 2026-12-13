@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 private const val NAME = "data.db"
-private const val VERSION = 2
+private const val VERSION = 3
 
 class DbHelper(ctx: Context) : SQLiteOpenHelper(ctx, NAME, null, VERSION) {
     override fun onCreate(db: SQLiteDatabase) {
@@ -23,7 +23,7 @@ class DbHelper(ctx: Context) : SQLiteOpenHelper(ctx, NAME, null, VERSION) {
 			device INTEGER NOT NULL DEFAULT -1,
 			gamemodeEnabled INTEGER NOT NULL DEFAULT 0
 		)""")
-		db.execSQL("INSERT INTO presets(name, bands) VALUES('internal', '0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0')") // 10 bands
+		db.execSQL("INSERT INTO presets(name, bands) VALUES('internal', '0.0;0.0;0.0;0.0;0.0;0.0;0.0')") // 7 bands
 		db.execSQL("INSERT INTO presets(name, device) VALUES('headphones', 1)")
     }
 
@@ -33,6 +33,9 @@ class DbHelper(ctx: Context) : SQLiteOpenHelper(ctx, NAME, null, VERSION) {
 				2 -> {
 					db.execSQL("UPDATE presets SET bands = '0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0' WHERE name = 'internal'")
 					db.execSQL("ALTER TABLE presets ADD COLUMN gamemodeEnabled INTEGER NOT NULL DEFAULT 0")
+				}
+				3 -> {
+					db.execSQL("UPDATE presets SET bands = '0.0;0.0;0.0;0.0;0.0;0.0;0.0'")
 				}
 			}
 		}

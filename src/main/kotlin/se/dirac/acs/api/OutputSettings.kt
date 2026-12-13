@@ -20,7 +20,7 @@ class OutputSettings : Parcelable {
 	var filterEnabled: Boolean = false
 	var sfxEnabled: Boolean = false
 	var eqEnabled: Boolean = false
-	var eqBands: FloatArray = FloatArray(10)
+	var eqBands: FloatArray = FloatArray(7)
 	var device: Device = Device.INTERNAL_DEVICE
 	var filter: Filter = Filter.INTERNAL_FILTER
 	var gamemodeEnabled: Boolean = false
@@ -84,7 +84,7 @@ class OutputSettings : Parcelable {
 		sfxEnabled = filter.sfxAvailable && c.getInt(c.getColumnIndexOrThrow("sfxEnabled")) != 0
 		eqEnabled = filter.bandCount > 0 && c.getInt(c.getColumnIndexOrThrow("eqEnabled")) != 0
 		val bandsStr = c.getString(c.getColumnIndexOrThrow("bands"))
-		eqBands = if (bandsStr.isEmpty()) FloatArray(10) else bandsStr.split(';').map { v: String -> v.toFloat() }.toFloatArray()
+		eqBands = if (bandsStr.isEmpty()) FloatArray(7) else bandsStr.split(';').map { v: String -> v.toFloat() }.toFloatArray()
 		stereoWidth = c.getFloat(c.getColumnIndexOrThrow("stereoWidth"))
 		tonalBalance = c.getFloat(c.getColumnIndexOrThrow("tonalBalance"))
 		loudness = c.getFloat(c.getColumnIndexOrThrow("loudness"))

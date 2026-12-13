@@ -16,7 +16,7 @@ class Filter : Parcelable {
 			sfxAvailable = true,
 			licence = 3,
 			productId = "NO_ID",
-			bandCount = 10
+			bandCount = 7
 		)
 
 		@Suppress("DEPRECATION")

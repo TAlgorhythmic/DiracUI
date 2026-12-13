@@ -5,167 +5,158 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.AttributeSet
 import android.util.Log
-import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.CompoundButton
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.SeekBar
-import android.widget.Spinner
-import android.widget.Switch
-import android.widget.TextView
-import android.widget.Toast
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.VerticalSlider
+import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import se.dirac.acs.api.Device
 import se.dirac.acs.api.UsecaseItem
 
-// Converts dp to pixels for this screen
-fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+@Composable
+fun EqSlider(gain: Float, onGainChange: (gain: Float) -> Unit) {
+	val state = rememberSliderState(
+		value = gain,
+		steps = 95,
+		trackRange = -12f..12f
+	)
 
-data class UiElements (
-    val diracEnabled: Switch,
-    val filterEnabled: Switch,
-    val sfxEnabled: Switch,
-    val eqEnabled: Switch,
-    val bands: EqBands,
-    val stereoWidth: SeekBar,
-    val tonalBalance: SeekBar,
-    val loudness: SeekBar,
-    val device: Selector<Device>,
-	val usecase: Selector<UsecaseItem>,
-	val gameMode: Switch,
-    val view: ScrollView,
-)
-
-// Band frequencies are unknown, the protocol only guarantees a list of float gains
-class EqBands(ctx: Context, bandCount: Int, private val onBandChange: (index: Int, gain: Float) -> Unit) : LinearLayout(ctx) {
-	private var labels = emptyArray<TextView>()
-	private var sliders = emptyArray<SeekBar>()
-	val bandCount get() = sliders.size
-
-	init {
-		orientation = VERTICAL
-		rebuild(bandCount)
-	}
-
-	fun update(bands: FloatArray) {
-		if (bands.size != bandCount) rebuild(bands.size)
-		bands.forEachIndexed { i, gain -> sliders[i].progress = gainToProgress(gain) }
-	}
-
-	private fun rebuild(count: Int) {
-		removeAllViews()
-		labels = Array(count) { TextView(context) }
-		sliders = Array(count) { createSlider(it) }
-		for (i in 0 until count) {
-			showGain(i, 0f)
-			addView(labels[i])
-			addView(sliders[i])
-		}
-	}
-
-	private fun createSlider(index: Int) = SeekBar(context).apply {
-		max = gainToProgress(MAX_GAIN)
-		progress = gainToProgress(0f)
-		isEnabled = this@EqBands.isEnabled
-		setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-			override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-				showGain(index, progressToGain(progress))
-				if (fromUser) onBandChange(index, progressToGain(progress))
-			}
-			override fun onStartTrackingTouch(bar: SeekBar) {}
-			override fun onStopTrackingTouch(bar: SeekBar) {}
-		})
-	}
-
-	override fun setEnabled(enabled: Boolean) {
-		super.setEnabled(enabled)
-		sliders.forEach { it.isEnabled = enabled }
-	}
-
-	private fun showGain(index: Int, gain: Float) {
-		labels[index].text = "Band ${index + 1}: %+.1f dB".format(gain)
-	}
-
-	companion object {
-		const val MIN_GAIN = -12f
-		const val MAX_GAIN = 12f
-		const val GAIN_STEP = 0.5f
-
-		private fun gainToProgress(gain: Float) =
-			Math.round((gain.coerceIn(MIN_GAIN, MAX_GAIN) - MIN_GAIN) / GAIN_STEP)
-
-		private fun progressToGain(progress: Int) = MIN_GAIN + progress * GAIN_STEP
-	}
+    VerticalSlider(
+		state = state,
+		onValueChangeFinished = { onGainChange(state.value) },
+		onValueChange = { newValue -> state.value = newValue },
+		modifier = Modifier.width(6.dp)
+	)
 }
 
-class Selector<T>(
-	ctx: Context,
-	private val label: (T) -> String,
-	private val onSelected: (T) -> Unit,
-) : Spinner(ctx) {
-	private var items = emptyList<T>()
-	var selected: T? = null
-		private set
+@Composable
+fun EqBands(bands: FloatArray, onBandChange: (index: Int, gain: Float) -> Unit) {
+    BoxWithConstraints {
+		val fits = ((bands.size * 6) + ((bands.size - 1) * 6)).dp <= maxWidth
 
-	init {
-		onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-			override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-				val item = items[position]
-				// Spinner also fires for programmatic selections, so skip the already selected item
-				if (item == selected) return
-				selected = item
-				onSelected(item)
-			}
-			override fun onNothingSelected(parent: AdapterView<*>) {}
-		}
-	}
+        Row(
+			modifier = Modifier
+				.horizontalScroll(rememberScrollState())
+				.widthIn(min = maxWidth),
+				horizontalArrangement = if (fits) Arrangement.SpaceBetween else Arrangement.spacedBy(6.dp)
 
-	fun update(items: List<T>, selected: T? = this.selected) {
-		this.items = items
-		adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, items.map(label)).apply {
-			setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-		}
-		val index = items.indexOf(selected).coerceAtLeast(0)
-		this.selected = items.getOrNull(index)
-		setSelection(index)
-	}
-}
-
-var updating: Boolean = false
-
-private fun switcher(ctx: MainActivity, name: String, callback: (Boolean) -> Unit): Switch {
-	return Switch(ctx).apply {
-		showText = false
-		layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-		)
-		textSize = 20f
-		text = name
-		setOnCheckedChangeListener {_: CompoundButton, newVal: Boolean ->
-			if (!updating) {
-				isEnabled = false
-				callback(newVal)
+		) {
+			for (i in bands.indices) {
+                Column(
+					verticalArrangement = Arrangement.spacedBy(2.dp),
+					horizontalAlignment = Alignment.CenterHorizontally,
+				) {
+					EqSlider(
+						gain = bands[i],
+						onGainChange = { gain -> onBandChange(i, gain) }
+					)
+                    Text(text = bands[i].toString())
+				}
 			}
 		}
 	}
 }
 
-private fun seekBar(ctx: MainActivity, callback: (Float) -> Unit): SeekBar {
-	return SeekBar(ctx).apply {
-		max = 50
-		progress = 25
-		setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, newProgress: Int, fromUser: Boolean) {
-				if (!fromUser) return
-				callback(newProgress / 25f - 1f)
-            }
+@Composable
+fun <T> Selector(name: String, selected: Int = 0, items: List<T>, renderText: (T) -> String, onSelect: (T) -> Unit) {
+	var selected by remember { mutableStateOf(selected) }
+	var expanded by remember { mutableStateOf(false) }
 
-            override fun onStartTrackingTouch(p0: android.widget.SeekBar?) {}
-            override fun onStopTrackingTouch(p0: android.widget.SeekBar?) {}
-        })
+    Box(modifier = Modifier.fillMaxWidth()) {
+		Button(
+			contentPadding = PaddingValues(12.dp),
+			onClick = { expanded = true },
+			modifier = Modifier.fillMaxWidth()
+		) {
+			Row(
+				horizontalArrangement = Arrangement.SpaceBetween,
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				Text(text = "$name: ${renderText(items[selected])}", fontSize = 1.2f.em)
+
+			}
+		}
+		DropdownMenu(
+			expanded = expanded,
+			onDismissRequest = { expanded = false },
+			modifier = Modifier.padding(8.dp)
+		) {
+			for (i in items.indices) {
+                DropdownMenuItem(
+					text = { Text(renderText(items[i])) },
+					onClick = {
+						selected = i
+						onSelect(items[i])
+					}
+				)
+			}
+		}
 	}
+}
+
+@Composable
+fun Switcher(initial: Boolean = false, name: String, open: (() -> Unit)? = null, callback: (Boolean) -> Unit) {
+	var checked by remember { mutableStateOf(initial) }
+
+	val toggle = { newValue: Boolean ->
+		checked = newValue
+		callback(newValue)
+	}
+
+    Button(
+		onClick = (open ?: { toggle(!checked) }),
+		modifier = Modifier.fillMaxWidth(),
+		contentPadding = PaddingValues(12.dp),
+		content = {
+			Row(
+				horizontalArrangement = Arrangement.spacedBy(12.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				Text(text = name, fontSize = 1.2f.em)
+                Spacer(Modifier.weight(1.0f))
+
+				if (open != null) {
+					VerticalDivider()
+				}
+
+				Switch(
+					checked = checked,
+					onCheckedChange = toggle,
+				)
+			}
+		}
+	)
 }
 
 fun toast(msg: String) {
